@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SSH key rotation notes • wincent.dev</title><meta property="og:title" content="SSH key rotation notes"><meta property="og:type" content="website"><meta property="og:image" content="https://wincent.dev/assets/static/wincent.jpg"><link rel="stylesheet" href="/_assets/styles-4beb4003.css"></head><body><div class="app"><nav><ul><li><a class="nav-link" href="/" style="color:#eee;font-weight:bold">Wincent</a><span class="nav-toggle-wrapper"><div class="nav-toggle" onclick="this.closest('nav').classList.toggle('nav-open')">Menu</div></span></li><li><a class="nav-link" href="/blog">Blog</a></li><li><a class="nav-link active" href="/wiki">Wiki</a></li><li><a class="nav-link" href="/snippets">Snippets</a></li><li><a class="nav-link" href="/tags">Tags</a></li><li><a class="nav-link" href="/search">Search</a></li></ul></nav><section class="app-content container"><article><h1 class="article-header"><a href="/wiki/SSH_key_rotation_notes">SSH key rotation notes</a><a class="button" href="https://github.com/wincent/masochist/edit/content/content/wiki/SSH%20key%20rotation%20notes.md" title="Edit this article on GitHub">Edit</a></h1><div class="metadata"><relative-time created="1674986345" updated="1773679445">Created 2023-01-29, updated 2026-03-16</relative-time></div><div class="prerendered"><p>I store a detailed copy of these notes (with concrete paths and hostnames etc) on my personal laptop at <code>~/.ssh/NOTES.md</code>, but I'm including a somewhat more general version here.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SSH key rotation notes • wincent.dev</title><meta property="og:title" content="SSH key rotation notes"><meta property="og:type" content="website"><meta property="og:image" content="https://wincent.dev/assets/static/wincent.jpg"><link rel="stylesheet" href="/_assets/styles-4beb4003.css"></head><body><div class="app"><nav><ul><li><a class="nav-link" href="/" style="color:#eee;font-weight:bold">Wincent</a><span class="nav-toggle-wrapper"><div class="nav-toggle" onclick="this.closest('nav').classList.toggle('nav-open')">Menu</div></span></li><li><a class="nav-link" href="/blog">Blog</a></li><li><a class="nav-link active" href="/wiki">Wiki</a></li><li><a class="nav-link" href="/snippets">Snippets</a></li><li><a class="nav-link" href="/tags">Tags</a></li><li><a class="nav-link" href="/search">Search</a></li></ul></nav><section class="app-content container"><article><h1 class="article-header"><a href="/wiki/SSH_key_rotation_notes">SSH key rotation notes</a><a class="button" href="https://github.com/wincent/masochist/edit/content/content/wiki/SSH%20key%20rotation%20notes.md" title="Edit this article on GitHub">Edit</a></h1><div class="metadata"><relative-time created="1674986345" updated="1797689046">Created 2023-01-29, updated 2026-12-19</relative-time></div><div class="prerendered"><p>I store a detailed copy of these notes (with concrete paths and hostnames etc) on my personal laptop at <code>~/.ssh/NOTES.md</code>, but I'm including a somewhat more general version here.</p>
 <h2>Policy</h2>
 <ul>
-<li>Use <a href="https://en.wikipedia.org/wiki/EdDSA">ED25519</a> keys (smaller than, faster than, and at least as secure as, RSA keys).</li>
+<li><del>Use <a href="https://en.wikipedia.org/wiki/EdDSA">ED25519</a> keys (smaller than, faster than, and at least as secure as, RSA keys).</del> Use <a href="https://en.wikipedia.org/wiki/Elliptic_Curve_Digital_Signature_Algorithm">ECDSA</a> NIST P-384 keys (the <a href="https://github.com/openssh/openssh-portable/commit/5b63da24d393ec5f08ec4371e09b692fc86587a8">new default in OpenSSH as of 2026-12-03</a>) in response to the <a href="https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF">December 2026 NSA advisory</a><sup class="footnote-ref"><a href="#fn-press" id="fnref-press" data-footnote-ref>1</a></sup> alerting of the need to move towards post-quantum cryptography. Note that this is <em>temporary</em>; as argued in <a href="https://words.filippo.io/nsa-advisory/">&quot;What to Make of the NSA Advisory&quot;</a>, &quot;RSA and P-384 <em>might</em> be fine as an interim solution, but attacks only get better and quantum computers are still coming, so they can only be a stopgap&quot;. Once vendors like GitHub support post-quantum authentication keys (eg. <a href="https://en.wikipedia.org/wiki/ML-DSA">ML-DSA</a>), I'll have to rotate again.</li>
 <li>Create one(*) key per machine so that they can be independently revoked if compromised (or, for example, if I switch jobs and have to decommission a work machine).</li>
 <li>Use the same key(*) for everything (ie. one key that can push to both GitHub and GitLab etc, rather than different keys for different target hosts).</li>
 <li>Rotate keys every 5 years, synchronizing the rotation date with the one I use for <a href="/wiki/GPG_key_rotation_notes">GPG key rotations</a>, not for security, but for practice (the rotation procedure is complicated enough that I want to prove that I can do it).</li>
-<li>Use filenames(*) of the form <code>id_ed25519_$DATE{,.pub}</code> (eg. <code>id_ed25519_20230128.pub</code> etc).</li>
-<li>Make symlinks at <code>~/.ssh/id_ed25519</code> pointing to the real keys so that <code>ssh</code> can find/try it by default without needing to explicitly set up <code>IdentityFile</code> in the config.</li>
+<li>Use filenames(*) of the form <code>id_ecdsa_$DATE{,.pub}</code> (eg. <code>id_ecdsa_20261218.pub</code> etc).</li>
+<li>Make symlinks at <code>~/.ssh/id_ecdsa</code> pointing to the real keys so that <code>ssh</code> can find/try it by default without needing to explicitly set up <code>IdentityFile</code> in the config.</li>
 <li>Store backups in 1Password.</li>
 <li>Keep the private keys encrypted (duh).</li>
 </ul>
@@ -15,63 +15,64 @@
 <ol>
 <li>On work laptop:
 <ol>
-<li>Create new keys etc.
-<pre><code>ssh-add # Make sure old key is in agent; in case we need it to connect to Linux desktop.
+<li>Create new keys.
+<pre><code>ssh-add -l # Make sure old keys are in the agent; in case we need to connect to other hosts.
 cd ~/.ssh
-ssh-keygen -t ed25519 -f id_ed25519_20300101 # Default comment ($USER@$HOST) is fine.
-ssh-keygen -t ed25519 -f id_ed25519_${EMU_ALIAS}_20300101 -C greg.hurrell@${EMU_ALIAS}
-ln -sf id_ed25519_20300101 id_ed25519
-ln -sf id_ed25519_20300101.pub id_ed25519.pub
-ln -sf id_ed25519_${EMU_ALIAS}_20300101 id_ed25519_${EMU_ALIAS}
-ln -sf id_ed25519_${EMU_ALIAS}_20300101.pub id_ed25519_${EMU_ALIAS}.pub
-rm id_ed25519_2025*
+ssh-keygen -t ecdsa -b 384 -f id_ecdsa_20261218 # Default comment ($USER@$HOST) is fine.
+ssh-keygen -t ecdsa -b 384 -f id_ecdsa_ddoghq_20261218 -C greg.hurrell@ddoghq
+ln -sf id_ecdsa_20261218 id_ecdsa
+ln -sf id_ecdsa_20261218.pub id_ecdsa.pub
+ln -sf id_ecdsa_ddoghq_20261218 id_ecdsa_ddoghq
+ln -sf id_ecdsa_ddoghq_20261218.pub id_ecdsa_ddoghq.pub
+rm id_ed25519*
 </code></pre>
 </li>
-<li>Add key files to 1Password, tagged with &quot;ssh&quot;, and noting the encryption passphrase<sup class="footnote-ref"><a href="#fn-trick" id="fnref-trick" data-footnote-ref>1</a></sup>.</li>
+<li>Add key files to 1Password, tagged with &quot;ssh&quot;, and noting the encryption passphrase<sup class="footnote-ref"><a href="#fn-trick" id="fnref-trick" data-footnote-ref>2</a></sup>. The EMU keys go in my work vault; the non-EMU keys go in my personal vault, because they correspond to and allow me to push into repos accessible from my personal (<code>wincent</code>) GitHub user.</li>
 <li>Mark old key files as archived in 1Password.</li>
 </ol>
 </li>
 <li>On personal laptop:
 <ol>
 <li>Create new key etc.
-<pre><code>ssh-add # Make sure old key is in agent; will need it to connect to Linux desktop and push.
+<pre><code>ssh-add # Make sure old key is in agent; in case we need to connect to other hosts.
 cd ~/.ssh
-ssh-keygen -t ed25519 -f id_ed25519_20300101
-ln -sf id_ed25519_20300101 id_ed25519
-ln -sf id_ed25519_20300101.pub id_ed25519.pub
-rm id_ed25519_2025*
+ssh-keygen -t ecdsa -b 384 -f id_ecdsa_20261218
+ln -sf id_ecdsa_20261218 id_ecdsa
+ln -sf id_ecdsa_20261218.pub id_ecdsa.pub
+rm id_ed25519*
 </code></pre>
 </li>
 <li>Add key files to 1Password, tagged with &quot;ssh&quot;, and noting the encryption passphrase.</li>
 <li>Mark old key files as archived in 1Password.</li>
-<li>SSH to linux desktop and:
+<li><del>SSH to Linux desktop and:</del> (<strong>Note:</strong> I didn't actually do this in my last rotation because I don't currently have a Linux desktop, but I'm keeping this step for posterity):
 <ol>
 <li>Add new personal laptop and work laptop public keys to <code>~/.ssh/authorized_keys</code>.</li>
 <li>Remove old personal laptop and work laptop public keys from <code>~/.ssh/authorized_keys</code>.</li>
 <li>Create new key etc
 <pre><code>ssh-add # Make sure old key is in agent; will need it to connect to Linux desktop.
 cd ~/.ssh
-ssh-keygen -t ed25519 -f id_ed25519_20300101
-ln -sf id_ed25519_20300101 id_ed25519
-ln -sf id_ed25519_20300101.pub id_ed25519.pub
-rm id_ed25519_2025*
+ssh-keygen -t ecdsa -b 384 -f id_ecdsa_20261218
+ln -sf id_ecdsa_20261218 id_ecdsa
+ln -sf id_ecdsa_20261218.pub id_ecdsa.pub
+rm id_ed25519*
 </code></pre>
 </li>
 <li>Add key files to 1Password, tagged with &quot;ssh&quot;, and noting the encryption passphrase.</li>
 <li>Mark old key files as archived in 1Password.</li>
 </ol>
 </li>
-<li>Update the Ansible config that I use to manage my EC2 hosts.
+<li>Update the Ansible config that I use to manage my EC2 hosts and the Raspberry Pi on my home network.
 <ol>
 <li>Copy public keys into <code>inventory.yml</code> under <code>ssh_public_keys</code>.</li>
+<li>Generate a new &quot;backup&quot; key (see my Ansible repo for how that's actually done).</li>
 <li>Deploy:
-<pre><code>./run install --tags=authorized_keys
+<pre><code>./run install --tags=authorized_keys,git_backups_ssh
 </code></pre>
 </li>
 <li>Manually remove old keys from hosts (Ansible only adds keys, it doesn't remove the old ones).</li>
 </ol>
 </li>
-<li>Import new personal laptop key into AWS console.
+<li>Import new personal laptop key into AWS console (<strong>NOTE:</strong> As of 2026-12-18 only ssh-rsa and ssh-ed25519 keys are accepted, so I couldn't actually do this rotation):
 <ol>
 <li>Go to AWS console → EC2 → Key pairs → Actions → Import key pair; note the name must be unique, so append the date.</li>
 <li>Note the key ID</li>
@@ -79,7 +80,6 @@ rm id_ed25519_2025*
 <li>Remove the old key.</li>
 </ol>
 </li>
-<li>Rotate my Git backups key.</li>
 </ol>
 </li>
 <li>Add new public keys to, and remove old keys from:
@@ -94,8 +94,11 @@ rm id_ed25519_2025*
 </ol>
 <section class="footnotes" data-footnotes>
 <ol>
+<li id="fn-press">
+<p>See also the press release, <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">&quot;NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems&quot;</a>. <a href="#fnref-press" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
+</li>
 <li id="fn-trick">
-<p>To make this easy, it's better to just duplicate the existing item and then edit it (you can replace the associated key file); that way, you don't have to set up the tags again, or worry about adding the key to the wrong vault etc. <a href="#fnref-trick" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
+<p>To make this easy, it's better to just duplicate the existing item and then edit it (you can replace the associated key file); that way, you don't have to set up the tags again, or worry about adding the key to the wrong vault etc. <a href="#fnref-trick" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="2" aria-label="Back to reference 2">↩</a></p>
 </li>
 </ol>
 </section>

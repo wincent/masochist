@@ -1,29 +1,361 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GPG key rotation notes • wincent.dev</title><meta property="og:title" content="GPG key rotation notes"><meta property="og:type" content="website"><meta property="og:image" content="https://wincent.dev/assets/static/wincent.jpg"><link rel="stylesheet" href="/_assets/styles-4beb4003.css"></head><body><div class="app"><nav><ul><li><a class="nav-link" href="/" style="color:#eee;font-weight:bold">Wincent</a><span class="nav-toggle-wrapper"><div class="nav-toggle" onclick="this.closest('nav').classList.toggle('nav-open')">Menu</div></span></li><li><a class="nav-link" href="/blog">Blog</a></li><li><a class="nav-link active" href="/wiki">Wiki</a></li><li><a class="nav-link" href="/snippets">Snippets</a></li><li><a class="nav-link" href="/tags">Tags</a></li><li><a class="nav-link" href="/search">Search</a></li></ul></nav><section class="app-content container"><article><h1 class="article-header"><a href="/wiki/GPG_key_rotation_notes">GPG key rotation notes</a><a class="button" href="https://github.com/wincent/masochist/edit/content/content/wiki/GPG%20key%20rotation%20notes.md" title="Edit this article on GitHub">Edit</a></h1><div class="metadata"><relative-time created="1539169662" updated="1773679445">Created 2018-10-10, updated 2026-03-16</relative-time></div><div class="prerendered"><h2>Executive summary</h2>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GPG key rotation notes • wincent.dev</title><meta property="og:title" content="GPG key rotation notes"><meta property="og:type" content="website"><meta property="og:image" content="https://wincent.dev/assets/static/wincent.jpg"><link rel="stylesheet" href="/_assets/styles-4beb4003.css"></head><body><div class="app"><nav><ul><li><a class="nav-link" href="/" style="color:#eee;font-weight:bold">Wincent</a><span class="nav-toggle-wrapper"><div class="nav-toggle" onclick="this.closest('nav').classList.toggle('nav-open')">Menu</div></span></li><li><a class="nav-link" href="/blog">Blog</a></li><li><a class="nav-link active" href="/wiki">Wiki</a></li><li><a class="nav-link" href="/snippets">Snippets</a></li><li><a class="nav-link" href="/tags">Tags</a></li><li><a class="nav-link" href="/search">Search</a></li></ul></nav><section class="app-content container"><article><h1 class="article-header"><a href="/wiki/GPG_key_rotation_notes">GPG key rotation notes</a><a class="button" href="https://github.com/wincent/masochist/edit/content/content/wiki/GPG%20key%20rotation%20notes.md" title="Edit this article on GitHub">Edit</a></h1><div class="metadata"><relative-time created="1539169662" updated="1797689046">Created 2018-10-10, updated 2026-12-19</relative-time></div><div class="prerendered"><h2>Executive summary</h2>
 <ul>
 <li><strong>Have one primary key per &quot;identity&quot;.</strong> That generally means one tied to your personal email address and one tied to your work address. (We want the work one separate so it can be revoked if you leave your job.)</li>
 <li><strong>Keep an expiry date on your primary key(s).</strong> This is a &quot;dead-person switch&quot;; you can change the expiry date at will — there is no need to generate a new key.</li>
-<li><strong>Keep the primary key(s) &quot;offline&quot;.</strong> As in, keep them in 1Password, and keep only the subkeys on your system(s).</li>
+<li><strong>Keep the primary key(s) &quot;offline&quot;.</strong> As in, keep them in 1Password, and keep only subkeys on your system(s).</li>
 <li><strong>It's ok to have your subkeys on multiple machines.</strong> If you must revoke a key, do it. You will need to put a new subkey on all machines. That's ok. Don't try to use a separate identity for each machine; use your personal identity on all personal machines and your work identity on all work machines.</li>
-<li><strong>Use the default encryption subkey.</strong> GPG will make an encryption subkey by default when you create your primary key; just use that. When the subkey expires, then you will create a new encryption subkey.</li>
-<li><strong>Create a signing subkey if you need to.</strong> A primary key <em>is</em> a signing key, but because you're storing it offline, you need to generate a signing subkey if (and only if) you need to sign things. Like encryption subkeys, this should have an expiry date; you can periodically issue a new signing subkey.<sup class="footnote-ref"><a href="#fn-work" id="fnref-work" data-footnote-ref>1</a></sup></li>
-<li><strong>Synchronize expiry dates to reduce maintenance burden.</strong> Line up the expiry dates on all the keys (not just for GPG keys, but also for <a href="/wiki/SSH_key_rotation_notes">SSH key rotations</a> as well) so that you can refresh them all at the same time. That generally means updating the expiry on your personal and work primary keys, and generating new encryption (and possibly signing) subkeys. Anywhere between 1 and 5 years is a good expiry interval (not too often to be burdensome, not so infrequent that you forget how to update), depending on how good your notes are. I initially rotated every year, then switched to 2-year expiry dates, and eventually decided to move to 5-year expiry dates.</li>
+<li><strong>Do not use the default encryption subkey.</strong> GPG will make an encryption subkey by default when you create your primary key; I prefer to use <a href="https://github.com/FiloSottile/age">age</a> for encryption, so I avoid the unwanted default key by using <code>gpg --expert --full-gen-key</code>.</li>
+<li><strong>Create a signing subkey.</strong> A primary key <em>is</em> a signing key, but because you're storing it offline, you need to generate a signing subkey in order to sign things. This should have an expiry date; you can periodically issue a new signing subkey.</li>
+<li><strong>Periodically extend the expiry date on your signing subkeys.</strong> In the past, when I used to use GPG for encryption, I periodically rolled new subkeys; now that I am only using signing subkeys, I can avoid the churn and just extend the expiries.</li>
+<li><strong>Use &quot;soft revocation&quot; rather than mere expiry when rotating subkeys.</strong> The remaining reason for <em>actually</em> rotating keys is When switching to a new algorithm (eg. when post-quantum algorithms become available). In these situations, GPG let's you use specific a revocation reason (eg. &quot;reason 1 = superseded&quot;) instead of merely expiring a key.</li>
+<li><strong>Synchronize expiry dates to reduce maintenance burden.</strong> Line up the expiry dates on all the keys (not just for GPG keys, but also for <a href="/wiki/SSH_key_rotation_notes">SSH key rotations</a> as well) so that you can refresh them all at the same time. That generally means updating the expiry on your personal and work primary keys, and generating new signing subkeys. Anywhere between 1 and 5 years is a good expiry interval (not too often to be burdensome, not so infrequent that you forget how to update), depending on how good your notes are. I initially rotated every year, then switched to 2-year expiry dates, and eventually decided to move to 5-year expiry dates.</li>
 </ul>
 <p>At the moment, I have two active GPG keys:</p>
 <ul>
-<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=4282ED4A05CC894D53A541C3F962DC1A1941CCC4&amp;fingerprint=on&amp;op=index"><code>4282ED4A05CC894D53A541C3F962DC1A1941CCC4</code></a>, associated with my personal email address (<code>greg@hurrell.net</code>). The primary key is a 4096-bit RSA<sup class="footnote-ref"><a href="#fn-ed25519" id="fnref-ed25519" data-footnote-ref>2</a></sup> key, active since 2014.</li>
-<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=CA35A4528D888CDF264D0A2A4838AEDCA8CE883C&amp;fingerprint=on&amp;op=index"><code>CA35A4528D888CDF264D0A2A4838AEDCA8CE883C</code></a>, associated with my work email address (<code>greg.hurrell@datadoghq.com</code>). The primary key is an <a href="https://en.wikipedia.org/wiki/Elliptic-curve_cryptography">ECC</a> (<a href="https://ed25519.cr.yp.to/">Ed25519</a>) key, active since 2024.</li>
+<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=4282ED4A05CC894D53A541C3F962DC1A1941CCC4&amp;fingerprint=on&amp;op=index"><code>4282ED4A05CC894D53A541C3F962DC1A1941CCC4</code></a>, associated with my personal email address (<code>greg@hurrell.net</code>). The primary key is a 4096-bit RSA[^ed25519] key, active since 2014.</li>
+<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=DEE874B060FBF3194078E3008384DD98BF88C492&amp;fingerprint=on&amp;op=index"><code>DEE874B060FBF3194078E3008384DD98BF88C492</code></a>, associated with my work email address (<code>greg.hurrell@datadoghq.com</code>). The primary key a 4096-bit RSA key, active since 2025.</li>
 </ul>
-<p>I have those set up with the major repository hosts (eg. GitHub, GitLab, BitBucket, Codeberg, and Source Hut) so that they can display signed commits and tags as verified. Additionally, I have some older<sup class="footnote-ref"><a href="#fn-older" id="fnref-older" data-footnote-ref>3</a></sup> keys registered that I previously used to sign objects:</p>
+<p>Historical context on that:</p>
 <ul>
+<li>After 2014, when I generated my current personal key, and before 2024, when I first generated my Datadog work key, GPG switched its default key format to Ed25519. So, when I generated that work key, I used Ed25519, with the intention that all active and future subkeys would be generated in that format. I'm did not replace my RSA primary key as both key algorithms were effectively <a href="https://security.stackexchange.com/questions/90077/ssh-key-ed25519-vs-rsa">&quot;unbreakable for the foreseeable future&quot;</a>.</li>
+<li>In December 2026, the <a href="https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF">NSA announced</a> that everybody should transition to post-quantum algorithms as soon as possible; <a href="https://words.filippo.io/nsa-advisory/">word on the street</a> was that ECC was compromised, and that RSA was a valid temporary stopgap; so, that's why I revoked my Ed25519 work key and replaced it with an RSA-4096 one. RSA is definitely not post-quantum safe, but it is adequate <em>for signatures</em> (where harvest-then-decrypt attacks aren't relevant) until we get practical post-quantum computers.</li>
+</ul>
+<p>I have the above keys set up with the major repository hosts (eg. GitHub, GitLab, BitBucket, Codeberg, and Source Hut) so that they can display signed commits and tags as verified. I used to have some older keys registered that I previously used to sign objects, but I retired these in 2026:</p>
+<ul>
+<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=CA35A4528D888CDF264D0A2A4838AEDCA8CE883C&amp;fingerprint=on&amp;op=index"><code>CA35A4528D888CDF264D0A2A4838AEDCA8CE883C</code></a>), first Datadog work key, active from 2024 to 2026. Replaced <a href="https://en.wikipedia.org/wiki/Elliptic-curve_cryptography">ECC</a> (<a href="https://ed25519.cr.yp.to/">Ed25519</a>) key.</li>
 <li><a href="https://keyserver.ubuntu.com/pks/lookup?search=2F4469E0C1FA72AAC0A560C962106B56923F3481&amp;fingerprint=on&amp;op=index"><code>2F4469E0C1FA72AAC0A560C962106B56923F3481</code></a>, associated with my a previous work email address (<code>wincent@github.com</code>).</li>
 <li><a href="https://keyserver.ubuntu.com/pks/lookup?search=F6EF52FAAA5A599028C8477E6F252437134D9429&amp;fingerprint=on&amp;op=index"><code>F6EF52FAAA5A599028C8477E6F252437134D9429</code></a>, associated with another old address (<code>win@wincent.com</code>); this one expired on 2017-07-07, and one of the oldest objects I can find signed with that was <a href="https://github.com/wincent/command-t/releases/tag/1.8">the Command-T 1.8 release tag</a> back in March 2014 (in <a href="https://github.com/wincent/command-t/releases/tag/1.9">the 1.9 release tag</a> in May 2014 you can see I switched to my <code>F962DC1A1941CCC4</code>/<code>greg@hurrell.net</code> key).</li>
-<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=3E8526DF7EE29B410C75FAC86B746F3C37BAF280&amp;fingerprint=on&amp;op=index"><code>3E8526DF7EE29B410C75FAC86B746F3C37BAF280</code></a>, also associated with <code>win@wincent.com</code>; it expired on 2024-01-12, and I can't actually find any example objects that I ever signed with this one, but I am keeping it around just in case<sup class="footnote-ref"><a href="#fn-think" id="fnref-think" data-footnote-ref>4</a></sup>.</li>
+<li><a href="https://keyserver.ubuntu.com/pks/lookup?search=3E8526DF7EE29B410C75FAC86B746F3C37BAF280&amp;fingerprint=on&amp;op=index"><code>3E8526DF7EE29B410C75FAC86B746F3C37BAF280</code></a>, also associated with <code>win@wincent.com</code>; it expired on 2024-01-12, and I can't actually find any example objects that I ever signed with this one, but I am keeping it around just in case<sup class="footnote-ref"><a href="#fn-think" id="fnref-think" data-footnote-ref>1</a></sup>.</li>
 </ul>
 <p><strong>Note:</strong> Throughout this document I may use a mix of fingerprints (eg. <code>4282ED4A05CC894D53A541C3F962DC1A1941CCC4</code> and <code>CA35A4528D888CDF264D0A2A4838AEDCA8CE883C</code>) and long key IDs (eg. <code>F962DC1A1941CCC4</code> and <code>4838AEDCA8CE883C</code>), but not short key IDs (eg. <code>1941CCC4</code> and <code>A8CE883C</code>). The difference between these is <a href="https://security.stackexchange.com/a/84281">explained here</a>.</p>
 <p>To see a list of keys that I currently have registered with GitHub, run:</p>
 <pre><code>curl https://github.com/wincent.gpg | gpg --show-keys
 </code></pre>
 <h2>Example creation and rotation procedures</h2>
+<h3>Rotating work and personal keys (2026 edition)</h3>
+<p>This edition is characterized by some novel features compared to previous editions (which can be seen below):</p>
+<ol>
+<li>I'm no longer using GPG for encryption, having switched to <a href="https://github.com/FiloSottile/age">age</a> a while ago, so I'm &quot;soft-revoking&quot; my encryption subkeys in order to reduce surface area.</li>
+<li>Now that I'm only using signing subkeys, I'm replacing my policy of &quot;periodically rotating subkeys&quot; with one of &quot;periodically extending their expiry dates&quot;, and only performing an actual rotation when moving to a new algorithm.</li>
+<li>The NSA <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">announced</a> an urgent <a href="https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF">need to transition to post-quantum crypto</a>, with specific allusions to elliptic curve weaknesses that <a href="https://words.filippo.io/nsa-advisory/">suggest</a> the desirability of <em>temporarily</em> moving to RSA 4096-bit keys for signatures while we wait for support for post-quantum signatures in the necessary ecosystem components (eg. GnuPG and GitHub etc).</li>
+</ol>
+<p>So, in this edition, I'm doing the following concrete steps:</p>
+<ol>
+<li>For my work key:
+<ol>
+<li>Generating a totally new RSA 4096-bit primary key (the old one is Ed25519).</li>
+<li>Generating an RSA 4096-bit signing subkey under the primary key.</li>
+<li>Signing the new primary with the old primary, and with my personal primary.</li>
+<li>Generating a soft revocation for the old primary (ie. &quot;reason 1 = superseded&quot;).</li>
+<li>Importing the revocation file with <code>gpg --import &lt;revocation-file&gt;</code> to attach it to the old primary.</li>
+<li>Uploading the old key and the new key to the keyservers.</li>
+<li>Deleting the old key from GitHub (etc) and replacing it with the new key.</li>
+<li>Taking the primary key offline (again).</li>
+</ol>
+</li>
+<li>For my personal key:
+<ol>
+<li>Generating a new RSA 4096-bit signing subkey under my primary personal key (which is already RSA 4096-bit).</li>
+<li>&quot;Soft-revoking&quot; the old Ed25519 signing subkey (ie. &quot;reason 1 = superseded&quot;) and the old Ed25519 encryption subkey (ie. &quot;reason 3 = no longer used&quot;).</li>
+<li>Uploading the update key bundle (including the new subkey and the revocation for the old subkeys) to keyservers where I previously published the key.</li>
+<li>Deleting the old key from GitHub (etc) and replacing it with the new key.</li>
+<li>Taking the primary key offline (again).</li>
+</ol>
+</li>
+</ol>
+<p>First of all, on the work machine:</p>
+<pre><code># Make a temporary key ring.
+TMP_GNUPG=$(mktemp -d)
+chmod 700 &quot;$TMP_GNUPG&quot;
+cd &quot;$TMP_GNUPG&quot;
+tgpg() { gpg --homedir &quot;$TMP_GNUPG&quot; &quot;$@&quot;; }
+
+# Temporarily download a copy of the offline primary from 1Password.
+tgpg --import 0x4838AEDCA8CE883C.asc
+</code></pre>
+<p>Observe how that prints:</p>
+<pre><code>gpg: key 4838AEDCA8CE883C: public key &quot;Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;&quot; imported
+gpg: key 4838AEDCA8CE883C: secret key imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+gpg:       secret keys read: 1
+gpg:   secret keys imported: 1
+</code></pre>
+<p>and <code>tgpg --list-secret-keys</code> shows the primary key, plus the encryption and signing subkeys:</p>
+<pre><code>sec   ed25519 2024-06-04 [SC] [expires: 2027-06-04]
+      CA35A4528D888CDF264D0A2A4838AEDCA8CE883C
+uid           [ unknown] Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
+ssb   cv25519 2025-05-11 [E] [expires: 2027-06-04]
+      191ACB34D3328B49E7F3BEC50F3961262BD6AA18
+ssb   ed25519 2025-05-11 [S] [expires: 2027-06-04]
+      829927F17D5983EF31B3A1DFC7761BC3DC609DF1
+</code></pre>
+<p>Generate the new RSA-4096 key with no subkeys:</p>
+<pre><code>tgpg --expert --full-gen-key
+</code></pre>
+<p>Selecting these options:</p>
+<pre><code>Please select what kind of key you want:
+   (8) RSA (set your own capabilities)
+Possible actions for this RSA key: Sign Certify Encrypt Authenticate
+Current allowed actions: Sign Certify Encrypt
+Your selection? S (Toggle the sign capability)
+Your selection? E (Toggle the encrypt capability)
+Your selection? Q (Finished)
+Current allowed actions: Certify
+What keysize do you want? (3072) 4096
+Key is valid for? (0) 2y
+Real name: Greg Hurrell
+Email address: greg.hurrell@datadoghq.com
+Comment: (blank)
+</code></pre>
+<p>Note the new fingerprint (visible in the <code>--full-gen-key</code> output, but you can confirm with <code>tgpg --list-keys --keyid-format=long</code>):</p>
+<pre><code>OLD_WORK=CA35A4528D888CDF264D0A2A4838AEDCA8CE883C
+NEW_WORK=DEE874B060FBF3194078E3008384DD98BF88C492
+</code></pre>
+<p>Add the RSA-4096 signing subkey:</p>
+<pre><code>tgpg --edit-key &quot;$NEW_WORK&quot;
+</code></pre>
+<p>Using the following responses:</p>
+<pre><code>gpg&gt; addkey
+Please select what kind of key you want:
+   (4) RSA (sign only)
+Your selection? 4
+What keysize do you want? (3072) 4096
+Key is valid for? (0) 2y
+gpg&gt; save
+</code></pre>
+<p>Sign the new work key with the old work key:</p>
+<pre><code>tgpg --default-key $OLD_WORK --sign-key $NEW_WORK
+</code></pre>
+<p>Soft-revoke the old work primary:</p>
+<pre><code>tgpg --output old-work-revoke.asc --gen-revoke $OLD_WORK
+</code></pre>
+<p>With these responses:</p>
+<pre><code>Please select the reason for the revocation:
+  2 = Key is superseded
+Enter an optional description; end it with an empty line:
+&gt; Superseded by DEE874B060FBF3194078E3008384DD98BF88C492
+</code></pre>
+<p>Apply the revocation:</p>
+<pre><code>tgpg --import old-work-revoke.asc
+tgpg --list-keys $OLD_WORK
+</code></pre>
+<p>See:</p>
+<pre><code>pub   ed25519 2024-06-04 [SC] [revoked: 2026-12-19]
+      CA35A4528D888CDF264D0A2A4838AEDCA8CE883C
+      reason for revocation: Key is superseded
+         revocation comment: Superseded by DEE874B060FBF3194078E3008384DD98BF88C492
+uid           [ revoked] Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
+</code></pre>
+<p>Export for storage in 1Password:</p>
+<ul>
+<li>The new full secret key backup.</li>
+<li>The new key revocation certificate.</li>
+<li>The new public key export.</li>
+<li>The updated old public key.</li>
+</ul>
+<pre><code>tgpg --armor --export-secret-keys wNEW_WORK &gt; $NEW_WORK.asc
+cp openpgp-revocs.d/$NEW_WORK.rev .
+tgpg --armor --export $NEW_WORK &gt; &quot;${NEW_WORK}-pub.asc&quot;
+tgpg --armor --export $OLD_WORK &gt; &quot;${OLD_WORK}-pub.asc&quot;
+</code></pre>
+<p>Import keys into non-temporary keyring:</p>
+<pre><code>gpg --import $NEW_WORK-pub.asc
+gpg --import $OLD_WORK-pub.asc
+tgpg --export-secret-subkeys &quot;$NEW_WORK&quot; | gpg --import
+</code></pre>
+<p>Mark the new key as ultimately trusted:</p>
+<pre><code>gpg --edit-key $NEW_WORK
+</code></pre>
+<p>with these responses:</p>
+<pre><code>gpg&gt; trust
+Please decide how far you trust this user to correctly verify other users' keys
+(by looking at passports, checking fingerprints from different sources, etc.)
+  5 = I trust ultimately
+gpg&gt; quit
+</code></pre>
+<p>Confirm final state with <code>gpg --list-secret-keys --keyid-format=long</code>:</p>
+<pre><code>sec#  ed25519/4838AEDCA8CE883C 2024-06-04 [SC] [revoked: 2026-12-19]
+      CA35A4528D888CDF264D0A2A4838AEDCA8CE883C
+      reason for revocation: Key is superseded
+         revocation comment: Superseded by DEE874B060FBF3194078E3008384DD98BF88C492
+uid                 [ revoked] Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
+
+sec#  rsa4096/8384DD98BF88C492 2026-12-19 [C] [expires: 2028-12-18]
+      DEE874B060FBF3194078E3008384DD98BF88C492
+uid                 [ultimate] Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
+ssb   rsa4096/2AA104DABDEF4E89 2026-12-19 [S] [expires: 2028-12-18]
+      77F0A123F28760D741A4AFE32AA104DABDEF4E89
+</code></pre>
+<p>Observe that primary keys are both offline (<code>sec#</code>), the old key is revoked, and the new key has a signing <code>[S]</code> RSA-4096 subkey attached.</p>
+<p>Upload to key servers (using <code>curl</code> to avoid headaches with IPv6):</p>
+<pre><code>gpg --export $OLD_WORK | curl -T - https://keys.openpgp.org
+gpg --export $NEW_WORK | curl -T - https://keys.openpgp.org
+gpg --armor --export $OLD_WORK | curl -fsS --data-urlencode keytext@- https://keyserver.ubuntu.com/pks/add
+gpg --armor --export $NEW_WORK | curl -fsS --data-urlencode keytext@- https://keyserver.ubuntu.com/pks/add
+gpg --armor --export $OLD_WORK | curl -fsS --data-urlencode keytext@- https://pgp.mit.edu/pks/add
+gpg --armor --export $NEW_WORK | curl -fsS --data-urlencode keytext@- https://pgp.mit.edu/pks/add
+</code></pre>
+<p>To inspect what the keyservers are returning after the update:</p>
+<pre><code>curl -fsSL &quot;https://keyserver.ubuntu.com/pks/lookup?op=get&amp;options=mr&amp;search=0xCA35A4528D888CDF264D0A2A4838AEDCA8CE883C&quot; \
+  | gpg --show-keys --with-sig-list
+curl -fsSL &quot;https://keyserver.ubuntu.com/pks/lookup?op=get&amp;options=mr&amp;search=0xDEE874B060FBF3194078E3008384DD98BF88C492&quot; \
+  | gpg --show-keys --with-sig-list
+curl -fsSL &quot;https://keys.openpgp.org/vks/v1/by-fingerprint/CA35A4528D888CDF264D0A2A4838AEDCA8CE883C&quot; \
+  | gpg --show-keys --with-sig-list
+curl -fsSL &quot;https://keys.openpgp.org/vks/v1/by-fingerprint/DEE874B060FBF3194078E3008384DD98BF88C492&quot; \
+  | gpg --show-keys --with-sig-list
+curl -fsSL &quot;https://pgp.mit.edu/pks/lookup?op=get&amp;options=mr&amp;search=0xCA35A4528D888CDF264D0A2A4838AEDCA8CE883C&quot; \
+  | gpg --show-keys --with-sig-list
+curl -fsSL &quot;https://pgp.mit.edu/pks/lookup?op=get&amp;options=mr&amp;search=0xDEE874B060FBF3194078E3008384DD98BF88C492&quot; \
+  | gpg --show-keys --with-sig-list
+</code></pre>
+<p>Note that for the revoked key, keys.openpgp.org prints nothing (UID is stripped, so <code>--show-keys</code> prints nothing); to actual see what's in the certificate you have to list the packets:</p>
+<pre><code>curl -fsSL &quot;https://keys.openpgp.org/vks/v1/by-fingerprint/CA35A4528D888CDF264D0A2A4838AEDCA8CE883C&quot; \
+  | gpg --list-packets | grep -E 'public key packet|sigclass 0x20|reason for revocation'
+</code></pre>
+<p>Grab a copy of the new key for GitHub:</p>
+<pre><code>gpg --armor --export $NEW_WORK | pbcopy
+</code></pre>
+<p>Then add the new key, remove the old key, confirm that new commits correctly show up as &quot;Verified&quot;. Locally, new commits show as follows (eg. with <code>git show --show-signature</code>):</p>
+<pre><code>commit ef695f4585d7a548fb2dfa7e95294453f003807c
+gpg: Signature made Sat 19 Dec 12:06:15 2026 CET
+gpg:                using RSA key 77F0A123F28760D741A4AFE32AA104DABDEF4E89
+gpg:                issuer &quot;greg.hurrell@datadoghq.com&quot;
+gpg: Good signature from &quot;Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;&quot; [ultimate]
+</code></pre>
+<p>and older commits show:</p>
+<pre><code>commit b17f02d3bfc40ad479526f4d19de84faa2721845
+gpg: Signature made Fri 18 Dec 13:44:37 2026 CET
+gpg:                using EDDSA key 829927F17D5983EF31B3A1DFC7761BC3DC609DF1
+gpg:                issuer &quot;greg.hurrell@datadoghq.com&quot;
+gpg: Good signature from &quot;Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;&quot; [ultimate]
+gpg: WARNING: This key has been revoked by its owner!
+gpg:          This could mean that the signature is forged.
+gpg: reason for revocation: Key is superseded
+gpg: revocation comment: Superseded by DEE874B060FBF3194078E3008384DD98BF88C492
+</code></pre>
+<p>Final clean-up before moving on to personal machine:</p>
+<pre><code>gpgconf --homedir &quot;$TMP_GNUPG&quot; --kill gpg-agent
+rm -r &quot;$TMP_GNUPG&quot;
+</code></pre>
+<p>Now on the personal machine:</p>
+<pre><code>PERSONAL=4282ED4A05CC894D53A541C3F962DC1A1941CCC4
+NEW_WORK=DEE874B060FBF3194078E3008384DD98BF88C492
+TMP_GNUPG=$(mktemp -d) &amp;&amp; chmod 700 &quot;$TMP_GNUPG&quot;
+tgpg() { gpg --homedir &quot;$TMP_GNUPG&quot; &quot;$@&quot;; }
+
+# Import from 1Password.
+tgpg --import 0xF962DC1A1941CCC4.asc
+
+tgpg --edit-key &quot;$PERSONAL&quot;
+</code></pre>
+<p>Use <code>list</code> to note the subkey indices for the subkeys I want to revoke (in my case, these were index 9 for the encryption key and index 10 for the signing key):</p>
+<pre><code>gpg&gt; list
+gpg&gt; expire
+Key is valid for? (0) 2y
+gpg&gt; addkey
+Please select what kind of key you want:
+   (4) RSA (sign only)
+What keysize do you want? (3072) 4096
+Key is valid for? (0) 2y
+gpg&gt; key 9
+gpg&gt; revkey
+Please select the reason for the recovation:
+  3 = Key is no longer used
+Enter an optional description; end it with an empty line:
+&gt; No longer using PGP for encryption, using age instead
+gpg&gt; key 9
+gpg&gt; key 10
+gpg&gt; revkey
+Please select the reason for the recovation:
+  2 = Key is superseded
+Enter an optional description; end it with an empty line:
+&gt; Superseded by RSA-4096 signing key (484C6B3605327AA2)
+gpg&gt; key 10
+gpg&gt; save
+</code></pre>
+<p>Revise the result with <code>tgpg --list-keys $PERSONAL</code> (shows only primary and active signing subkey) or <code>tgpg --list-keys --list-options show-unusable-subkeys $PERSONAL</code> (shows all keys, including expired and revoked keys):</p>
+<pre><code>pub   rsa4096 2014-05-20 [SC] [expires: 2028-12-18]
+      4282ED4A05CC894D53A541C3F962DC1A1941CCC4
+uid           [ultimate] Greg Hurrell &lt;greg@hurrell.net&gt;
+sub   rsa4096 2014-05-20 [E] [expired: 2024-05-17]
+      1B6863CC158C15BD460FC983FF08BAF685DCF99C
+sub   rsa4096 2021-06-04 [S] [expired: 2022-06-04]
+      2F31BB6FC218AB5B3C0770B03F73F6C4DFC3A0FA
+sub   rsa4096 2022-06-11 [S] [expired: 2023-06-11]
+      C7C225A18975180C4485A1E070516DBB88E4F779
+sub   rsa4096 2022-06-11 [E] [expired: 2023-06-11]
+      B610E846A1326E0252E0AFBCF3B7FB88B7466831
+sub   rsa4096 2023-06-16 [S] [expired: 2024-06-14]
+      9F6458F38E786EBDDD19F796872709D2660C08A6
+sub   rsa4096 2023-06-16 [E] [expired: 2024-06-14]
+      FE5B71E0D93E47CECCDEE5A89C130703ADEDDC04
+sub   ed25519 2024-06-04 [S] [expired: 2025-06-04]
+      A94CE9D0732628810897919C6041E7993B4DD9D5
+sub   cv25519 2024-06-04 [E] [expired: 2025-06-04]
+      D157F5D8C015B0452DF9CF1DEF8C0848A6F8A84D
+sub   cv25519 2025-05-11 [E] [revoked: 2026-12-19]
+      reason for revocation: Key is no longer used
+         revocation comment: No longer using PGP for encryption, using age instead
+      6F7A88A2CE9E9B9CC519992EFA1EC477F138597C
+sub   ed25519 2025-05-11 [S] [revoked: 2026-12-19]
+      reason for revocation: Key is superseded
+         revocation comment: Superseded by RSA-4096 signing key (484C6B3605327AA2)
+      C43A1A5D981803D953C039B911A7C1CAD150C8CF
+sub   rsa4096 2026-12-19 [S] [expires: 2028-12-18]
+      68174F8EEFAFDE76013A337A484C6B3605327AA2
+</code></pre>
+<p>Grab new work key:</p>
+<pre><code>tgpg --keyserver keys.openpgp.org --search greg.hurrell@datadoghq.com
+</code></pre>
+<p>Confirm the fingerprint matches:</p>
+<pre><code>tgpg --fingerprint $NEW_WORK
+</code></pre>
+<p>Cross-sign new work primary with personal primary:</p>
+<pre><code>tgpg --default-key $PERSONAL --sign-key $NEW_WORK
+</code></pre>
+<p>Export backups for storage in 1Password:</p>
+<pre><code>tgpg --armor --export-secret-keys $PERSONAL &gt; $PERSONAL.asc
+tgpg --armor --export $PERSONAL &gt; $PERSONAL-pub.asc
+tgpg --armor --export $NEW_WORK &gt; $NEW_WORK-pub.asc
+
+# Also, a new revocation certificate.
+tgpg --output $PERSONAL.rev --gen-revoke $PERSONAL
+</code></pre>
+<p>For the prompts, do the following (matching what you'd get with an auto-generated recovaction certificate):</p>
+<pre><code>Please select the reason for the recovaction:
+  0 = No reason specified
+Enter an optional description; end it with an empty line:
+&gt;
+</code></pre>
+<p>Import the public keys + the online subkey:</p>
+<pre><code>gpg --import $PERSONAL-pub.asc
+gpg --import $NEW_WORK-pub.asc
+tgpg --export-secret-subkeys $PERSONAL | gpg --import
+</code></pre>
+<p>Verify: primary MUST show &quot;sec#&quot; (offline stub) and new rsa4096 [S] subkey shows &quot;ssb&quot;</p>
+<pre><code>gpg --list-secret-keys --list-options show-unusable-subkeys --keyid-format=long $PERSONAL
+</code></pre>
+<p>Observe that the primary key is offline (<code>#sec</code>), the new revocations are visible, and the new RSA-4096 subkey (<code>[S]</code>) shows &quot;ssb&quot;.</p>
+<p>Upload the updated public keys:</p>
+<pre><code># Personal key (new RSA-4096 signing subkey + soft revocations of 2025 subkeys):
+gpg --export &quot;$PERSONAL&quot; | curl -T - https://keys.openpgp.org
+gpg --armor --export &quot;$PERSONAL&quot; | curl -fsS --data-urlencode keytext@- https://keyserver.ubuntu.com/pks/add
+gpg --armor --export &quot;$PERSONAL&quot; | curl -fsS --data-urlencode keytext@- https://pgp.mit.edu/pks/add
+
+# New work key (now carrying your personal RSA-4096 cross-signature;
+# keys.openpgp.org strips third-party sigs and already has $NEW_WORK, so no need to re-send there):
+gpg --armor --export &quot;$NEW_WORK&quot; | curl -fsS --data-urlencode keytext@- https://keyserver.ubuntu.com/pks/add
+gpg --armor --export &quot;$NEW_WORK&quot; | curl -fsS --data-urlencode keytext@- https://pgp.mit.edu/pks/add
+</code></pre>
+<p>Grab updated key for GitHub (etc):</p>
+<pre><code>gpg --armor --export &quot;$PERSONAL&quot; | pbcopy
+</code></pre>
+<p>Clean-up:</p>
+<pre><code>gpgconf --homedir &quot;$TMP_GNUPG&quot; --kill gpg-agent
+rm -r &quot;$TMP_GNUPG&quot;
+</code></pre>
 <h3>Rotating work and personal keys at the same time (2025 edition)</h3>
 <p>As I've now done this a few times, I'll be keeping these notes brief. For more detail, see the versions below under the headings &quot;Rotating my <code>wincent@github.com</code> keys&quot; and &quot;Rotating my <code>greg@hurrell.net</code> keys&quot;.</p>
 <p>Inspect current key state; note that the public (<code>pub</code>) portion of the primary key is online, as is the public part (<code>pub</code>) of the encryption (<code>E</code>) and signing (<code>S</code>) secret subkeys:</p>
@@ -42,7 +374,7 @@ uid           [ultimate] Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
 ssb   cv25519 2024-06-04 [E] [expires: 2025-06-04]
 ssb   ed25519 2024-06-04 [S] [expires: 2025-06-04]
 </code></pre>
-<p>Bring the offline primary key back online by importing it from 1Password (assuming you have the 1Password CLI installed — ie. <code>brew install 1password-cli</code> — and &quot;desktop app integration&quot; turned on as <a href="https://developer.1password.com/docs/cli/app-integration/">described in the documentation</a><sup class="footnote-ref"><a href="#fn-tldr" id="fnref-tldr" data-footnote-ref>6</a></sup>):</p>
+<p>Bring the offline primary key back online by importing it from 1Password (assuming you have the 1Password CLI installed — ie. <code>brew install 1password-cli</code> — and &quot;desktop app integration&quot; turned on as <a href="https://developer.1password.com/docs/cli/app-integration/">described in the documentation</a><sup class="footnote-ref"><a href="#fn-tldr" id="fnref-tldr" data-footnote-ref>2</a></sup>):</p>
 <pre><code>$ op document get 0x4838AEDCA8CE883C.asc --output 0x4838AEDCA8CE883C.asc
 $ gpg --import 0x4838AEDCA8CE883C.asc
 gpg: key 4838AEDCA8CE883C: &quot;Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;&quot; not changed
@@ -162,7 +494,34 @@ $ cd $ANSIBLE_CONFIGS
 $ bin/git-cipher unlock
 </code></pre>
 <p>As a final step, we can also verify the key on Codeberg.</p>
-<h3>Bringing a new <code>greg.hurrell@datadoghq.com</code> key into the rotation</h3>
+<p>Back on the work machine, import the newly cross-signed public key, and the new personal key:</p>
+<pre><code># First, inspect.
+curl -fsSL &quot;https://keyserver.ubuntu.com/pks/lookup?op=get&amp;options=mr&amp;search=0xDEE874B060FBF3194078E3008384DD98BF88C492&quot; \
+  | gpg --show-keys --with-sig-list
+curl -fsSL &quot;https://keyserver.ubuntu.com/pks/lookup?op=get&amp;options=mr&amp;search=0x4282ED4A05CC894D53A541C3F962DC1A1941CCC4&quot; \
+  | gpg --show-keys --with-sig-list --list-options show-unusable-subkeys
+
+# If all is well (ie. new cross-signatures and subkeys are visible as expected), import.
+curl -fsSL &quot;https://keyserver.ubuntu.com/pks/lookup?op=get&amp;options=mr&amp;search=0xDEE874B060FBF3194078E3008384DD98BF88C492&quot; \
+  | gpg --import-options no-self-sigs-only --import
+curl -fsSL &quot;https://keyserver.ubuntu.com/pks/lookup?op=get&amp;options=mr&amp;search=0x4282ED4A05CC894D53A541C3F962DC1A1941CCC4&quot; \
+  | gpg --import
+</code></pre>
+<p>Verify both cross-signatures (4838AEDCA8CE883C and F962DC1A1941CCC4) show up locally:</p>
+<pre><code>gpg --list-sigs DEE874B060FBF3194078E3008384DD98BF88C492
+</code></pre>
+<p>Should show:</p>
+<pre><code>pub   rsa4096 2026-12-19 [C] [expires: 2028-12-18]
+      DEE874B060FBF3194078E3008384DD98BF88C492
+uid           [ultimate] Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
+sig 3    N   8384DD98BF88C492 2026-12-19  [self-signature]
+sig          4838AEDCA8CE883C 2026-12-19  Greg Hurrell &lt;greg.hurrell@datadoghq.com&gt;
+sig          F962DC1A1941CCC4 2026-12-19  Greg Hurrell &lt;greg@hurrell.net&gt;
+sub   rsa4096 2026-12-19 [S] [expires: 2028-12-18]
+      77F0A123F28760D741A4AFE32AA104DABDEF4E89
+sig      N   8384DD98BF88C492 2026-12-19  [self-signature]
+</code></pre>
+<h3>Bringing a new <code>greg.hurrell@datadoghq.com</code> key into the rotation (2024 edition)</h3>
 <p>Create a new key:</p>
 <pre><code>$ gpg --full-generate-key
 Please select what kind of key you want:
@@ -1091,23 +1450,11 @@ gpg: encrypted with 4096-bit RSA key, ID FF08BAF685DCF99C, created 2014-05-20
 </ul>
 <section class="footnotes" data-footnotes>
 <ol>
-<li id="fn-work">
-<p><del>On my work machine, I don't use a signing key and I don't sign Git commits (I don't even <em>have</em> a signing subkey). This is because most of my work is done on Codespaces, and getting GPG keys working there is a speed bump I'd rather avoid at this time (writing this in June 2022). For my personal machines, I do have a signing key.</del> This is no longer true; I have signing keys on both work and personal machines (but I still don't sign commits on Codespaces; in fact, since leaving GitHub at the end of May 2024, I don't use Codespaces at all). <a href="#fnref-work" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
-</li>
-<li id="fn-ed25519">
-<p>Now that GPG has switched its default key format to Ed25519, all active and future subkeys will be generated in that format, but I'm not going to bother replacing my RSA primary key as both keys are effectively <a href="https://security.stackexchange.com/questions/90077/ssh-key-ed25519-vs-rsa">&quot;unbreakable for the foreseeable future&quot;</a>. <a href="#fnref-ed25519" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="2" aria-label="Back to reference 2">↩</a></p>
-</li>
-<li id="fn-older">
-<p>These ones are only registered with GitHub, because it is the main source host. Only one of them is registered with Source Hut (for some reason, it let me add <code>3E8526DF7EE29B410C75FAC86B746F3C37BAF280</code> but rejects <code>F6EF52FAAA5A599028C8477E6F252437134D9429</code>). Neither is registered with Codeberg (because Codeberg either requires me to verify the key by using it to sign a challenge — and I don't have the private key handy right now — or by adding <code>win@wincent.com</code> as a verified email address, which I don't want to do because I retired that one from circulation a while ago.) GitLab rejects both keys as invalid, <del>and BitBucket doesn't support GPG keys at all despite there being <a href="https://jira.atlassian.com/browse/BCLOUD-3166">a ticket open for it</a> for over 12 year now<sup class="footnote-ref"><a href="#fn-finally" id="fnref-finally" data-footnote-ref>5</a></sup></del>. <a href="#fnref-older" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="3" aria-label="Back to reference 3">↩</a></p>
-</li>
 <li id="fn-think">
-<p>If I had to guess, I'd say I probably created this second key in some past time when I thought I should have one key per machine, instead of one key per identity. <a href="#fnref-think" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="4" aria-label="Back to reference 4">↩</a></p>
-</li>
-<li id="fn-finally">
-<p>As of 2025, it appears that BitBucket finally supports GPG keys... <a href="#fnref-finally" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="5" aria-label="Back to reference 5">↩</a></p>
+<p>If I had to guess, I'd say I probably created this second key in some past time when I thought I should have one key per machine, instead of one key per identity. <a href="#fnref-think" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
 </li>
 <li id="fn-tldr">
-<p><strong>tl;dr:</strong> In the app, go to &quot;Settings&quot; → &quot;Developer&quot;, and turn on &quot;Integrate with 1Password CLI&quot;. <a href="#fnref-tldr" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="6" aria-label="Back to reference 6">↩</a></p>
+<p><strong>tl;dr:</strong> In the app, go to &quot;Settings&quot; → &quot;Developer&quot;, and turn on &quot;Integrate with 1Password CLI&quot;. <a href="#fnref-tldr" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="2" aria-label="Back to reference 2">↩</a></p>
 </li>
 </ol>
 </section>
