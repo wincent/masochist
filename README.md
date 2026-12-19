@@ -275,7 +275,10 @@ So, this is similar to a full deploy, but you don't need to `aws login`, and you
 [^technically]: Technically it doesn't _need_ it, but it does a no-op pull (not a real, side-effectful pull, because it already has the necessary image), and that will fail without the account ID.
 
 ```
+bin/build
 bin/push
+# bin/ecr build # skip
+# bin/ecr upload # skip
 bin/deploy
 ```
 
