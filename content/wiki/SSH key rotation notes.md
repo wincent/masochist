@@ -65,10 +65,9 @@ The (*) in the above is due to the fact that I have to use a [GitHub EMU](https:
       5. Mark old key files as archived in 1Password.
    5. Update the Ansible config that I use to manage my EC2 hosts and the Raspberry Pi on my home network.
       1. Copy public keys into `inventory.yml` under `ssh_public_keys`.
-      2. Generate a new "backup" key (see my Ansible repo for how that's actually done).
       2. Deploy:
          ```
-         ./run install --tags=authorized_keys,git_backups_ssh
+         ./run install --tags=authorized_keys
          ```
       3. Manually remove old keys from hosts (Ansible only adds keys, it doesn't remove the old ones).
    6. Import new personal laptop key into AWS console (**NOTE:** As of 2026-12-18 only ssh-rsa and ssh-ed25519 keys are accepted, so I couldn't actually do this rotation):
@@ -80,7 +79,7 @@ The (*) in the above is due to the fact that I have to use a [GitHub EMU](https:
    1. GitHub (https://github.com/settings/keys) — all "Authentication", not "Signing" keys; note that the work keys should be authorized for SSO with the GitHub organization.
    2. GitLab (https://gitlab.com/-/user_settings/ssh_keys): same keys as GitHub, again just for "Authentication", no expiry dates.
    3. BitBucket (https://bitbucket.org/account/settings/ssh-keys/): same keys as GitHub.
-   4. Codeberg (https://codeberg.org/user/settings/keys): same keys as GitHub, although we don't make use of the backup key here yet; Codeberg also offers the possibility of "verifying" the keys by using them to sign a challenge.
-   5. Sourcehut (https://meta.sr.ht/keys): same keys as GitHub, although again we aren't making use of backup key here yet.
+   4. Codeberg (https://codeberg.org/user/settings/keys): same keys as GitHub; Codeberg also offers the possibility of "verifying" the keys by using them to sign a challenge.
+   5. Sourcehut (https://meta.sr.ht/keys): same keys as GitHub.
 
 [^trick]: To make this easy, it's better to just duplicate the existing item and then edit it (you can replace the associated key file); that way, you don't have to set up the tags again, or worry about adding the key to the wrong vault etc.
