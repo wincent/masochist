@@ -279,7 +279,7 @@ bin/build
 bin/push
 # bin/ecr build # skip
 # bin/ecr upload # skip
-bin/deploy
+bin/deploy # Still requires: export ECR_ACCOUNT_ID=...
 ```
 
 Note that running `bin/build` still involves doing a Rust build locally, it's just that we don't need to produce a new server image. `bin/deploy` does restart the app container though, which is necessary for it to re-read the (potentially updated) `_search_index.tsv` and `_assets_manifest` files.
