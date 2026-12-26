@@ -1,15 +1,16 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jujutsu cheatsheet • wincent.dev</title><meta property="og:title" content="Jujutsu cheatsheet"><meta property="og:type" content="website"><meta property="og:image" content="https://wincent.dev/assets/static/wincent.jpg"><link rel="stylesheet" href="/_assets/styles-4beb4003.css"></head><body><div class="app"><nav><ul><li><a class="nav-link" href="/" style="color:#eee;font-weight:bold">Wincent</a><span class="nav-toggle-wrapper"><div class="nav-toggle" onclick="this.closest('nav').classList.toggle('nav-open')">Menu</div></span></li><li><a class="nav-link" href="/blog">Blog</a></li><li><a class="nav-link active" href="/wiki">Wiki</a></li><li><a class="nav-link" href="/snippets">Snippets</a></li><li><a class="nav-link" href="/tags">Tags</a></li><li><a class="nav-link" href="/search">Search</a></li></ul></nav><section class="app-content container"><article><h1 class="article-header"><a href="/wiki/Jujutsu_cheatsheet">Jujutsu cheatsheet</a><a class="button" href="https://github.com/wincent/masochist/edit/content/content/wiki/Jujutsu%20cheatsheet.md" title="Edit this article on GitHub">Edit</a></h1><div class="metadata"><relative-time created="1761315341" updated="1773679445">Created 2025-10-24, updated 2026-03-16</relative-time></div><div class="prerendered"><h2>Creating a new repo</h2>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jujutsu cheatsheet • wincent.dev</title><meta property="og:title" content="Jujutsu cheatsheet"><meta property="og:type" content="website"><meta property="og:image" content="https://wincent.dev/assets/static/wincent.jpg"><link rel="stylesheet" href="/_assets/styles-4beb4003.css"></head><body><div class="app"><nav><ul><li><a class="nav-link" href="/" style="color:#eee;font-weight:bold">Wincent</a><span class="nav-toggle-wrapper"><div class="nav-toggle" onclick="this.closest('nav').classList.toggle('nav-open')">Menu</div></span></li><li><a class="nav-link" href="/blog">Blog</a></li><li><a class="nav-link active" href="/wiki">Wiki</a></li><li><a class="nav-link" href="/snippets">Snippets</a></li><li><a class="nav-link" href="/tags">Tags</a></li><li><a class="nav-link" href="/search">Search</a></li></ul></nav><section class="app-content container"><article><h1 class="article-header"><a href="/wiki/Jujutsu_cheatsheet">Jujutsu cheatsheet</a><a class="button" href="https://github.com/wincent/masochist/edit/content/content/wiki/Jujutsu%20cheatsheet.md" title="Edit this article on GitHub">Edit</a></h1><div class="metadata"><relative-time created="1761315341" updated="1798277338">Created 2025-10-24, updated 2026-12-26</relative-time></div><div class="prerendered"><h2>Creating a new repo</h2>
 <pre><code># Create a new repo backed by Git.
 jj git init
-
-# Previously, you would prefer the following (to colocate a jj repository
-# on top of an existing Git repo), but `--colocate` is now the default.
-jj git init --colocate
+</code></pre>
+<h2>Adopting an existing repo</h2>
+<pre><code># Same command works for existing repos.
+jj git init
 
 # See colocation status.
 jj git colocation status
 </code></pre>
 <h2>Configuring</h2>
+<h3>Global configuration</h3>
 <p><strong>NOTE:</strong> In practice, you would rarely configure with manually <code>jj config set</code> commands, but rather manage your <code>~/.config/jj/config.toml</code> in a dotfiles repo (<a href="https://github.com/wincent/wincent/blob/537bd6017b8e66ca0cf100025c7178e4b915ebad/aspects/dotfiles/templates/.config/jj/config.toml.erb">example</a>).</p>
 <pre><code># Set user.name and user.email.
 jj config set --user user.name &quot;Some One&quot;
@@ -28,6 +29,10 @@ jj config set --user signing.backend gpg
 # See configured settings.
 jj config list # Just the overrides.
 jj config list --include-defaults # Everything.
+</code></pre>
+<h3>Repo-specific configuration</h3>
+<pre><code># See the path where repo-specific configuration is stored.
+jj config path --repo
 </code></pre>
 <h2>Editing</h2>
 <pre><code># Discard working copy changes.
@@ -66,7 +71,7 @@ jj bookmark forget some/bookmark
 </code></pre>
 <h2>Updating</h2>
 <pre><code>jj git fetch
-jj rebase -d &lt;target&gt; # where &lt;target&gt; would be &quot;main&quot; or some bookmark
+jj rebase -o &lt;target&gt; # where &lt;target&gt; would be &quot;main&quot; or some bookmark
 </code></pre>
 <h2>Force-pushing</h2>
 <p>If you try to edit published history, <code>jj</code> will complain, and you'll have to use <code>--ignore-immutable</code>.</p>
