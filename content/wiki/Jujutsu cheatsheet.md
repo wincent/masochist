@@ -8,16 +8,21 @@ title: Jujutsu cheatsheet
 ```
 # Create a new repo backed by Git.
 jj git init
+```
 
-# Previously, you would prefer the following (to colocate a jj repository
-# on top of an existing Git repo), but `--colocate` is now the default.
-jj git init --colocate
+# Adopting an existing repo
+
+```
+# Same command works for existing repos.
+jj git init
 
 # See colocation status.
 jj git colocation status
 ```
 
 # Configuring
+
+## Global configuration
 
 **NOTE:** In practice, you would rarely configure with manually `jj config set` commands, but rather manage your `~/.config/jj/config.toml` in a dotfiles repo ([example](https://github.com/wincent/wincent/blob/537bd6017b8e66ca0cf100025c7178e4b915ebad/aspects/dotfiles/templates/.config/jj/config.toml.erb)).
 
@@ -39,6 +44,13 @@ jj config set --user signing.backend gpg
 # See configured settings.
 jj config list # Just the overrides.
 jj config list --include-defaults # Everything.
+```
+
+## Repo-specific configuration
+
+```
+# See the path where repo-specific configuration is stored.
+jj config path --repo
 ```
 
 # Editing
@@ -96,7 +108,7 @@ jj bookmark forget some/bookmark
 
 ```
 jj git fetch
-jj rebase -d <target> # where <target> would be "main" or some bookmark
+jj rebase -o <target> # where <target> would be "main" or some bookmark
 ```
 
 # Force-pushing
